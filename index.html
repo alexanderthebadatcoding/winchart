@@ -284,12 +284,16 @@
       <div class="sport-selector">
         <label for="sportSelect">Select Sport</label>
         <select id="sportSelect">
-          <option value="baseball/mlb">MLB</option>
+          <!-- <option value="baseball/mlb">MLB</option> -->
           <option value="football/nfl">NFL</option>
           <!-- <option value="football/college-football">College football</option> -->
           <option value="fbs">College Football</option>
           <option value="basketball/wnba">WNBA</option>
           <option value="basketball/nba">NBA</option>
+          <option value="basketball/mens-college-basketball">NCAA Mens</option>
+          <option value="basketball/womens-college-basketball">NCAA Womens</option>
+          
+          
         </select>
       </div>
 
@@ -344,7 +348,7 @@
     <script>
       let currentChart = null;
       let currentGames = [];
-      let currentSport = "baseball/mlb";
+      let currentSport = "football/nfl";
       let currentEventId = null;
 
       async function fetchLiveGames(sport) {
