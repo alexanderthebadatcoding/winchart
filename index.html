@@ -725,9 +725,9 @@
         const awayTeamScore =
           awayTeamDiv.querySelector(".team-score").textContent;
 
-        const exportWidth = 600;
-        const exportHeight = 800;
-        const teamInfoHeight = 220;
+        const exportWidth = 800;
+        const exportHeight = 600;
+        const teamInfoHeight = 170;
         const exportChartHeight = exportHeight - teamInfoHeight;
         const filename = `${awayTeamName}-VS-${homeTeamName}-${gameStatusText}`
           .replace(/[\\/:*?"<>|]+/g, "-")
@@ -749,6 +749,7 @@
           options: {
             responsive: false,
             maintainAspectRatio: false,
+            devicePixelRatio: 1,
             animation: {
               onComplete: async () => {
                 const tempCanvas = document.createElement("canvas");
@@ -759,7 +760,7 @@
                 ctx.fillStyle = "hsl(223, 84%, 10%)";
                 ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
 
-                const quarterWidth = exportWidth / 4;
+                const teamCenterOffset = exportWidth / 4;
                 const midWidth = exportWidth / 2;
 
                 ctx.textAlign = "center";
@@ -770,21 +771,21 @@
                   "bold 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
                 ctx.fillText(
                   awayTeamName,
-                  quarterWidth,
-                  60,
-                  quarterWidth - 24,
+                  teamCenterOffset,
+                  40,
+                  teamCenterOffset - 24,
                 );
 
                 // Away team score
                 ctx.font =
                   "bold 64px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(awayTeamScore, quarterWidth, 145);
+                ctx.fillText(awayTeamScore, teamCenterOffset, 115);
 
                 // VS
                 ctx.fillStyle = "hsl(215, 20.2%, 65.1%)";
                 ctx.font =
                   "bold 18px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText("VS", midWidth, 100);
+                ctx.fillText("VS", midWidth, 80);
 
                 // Home team name
                 ctx.fillStyle = "hsl(210, 40%, 98%)";
@@ -792,24 +793,34 @@
                   "bold 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
                 ctx.fillText(
                   homeTeamName,
-                  quarterWidth * 3,
-                  60,
-                  quarterWidth - 24,
+                  exportWidth - teamCenterOffset,
+                  40,
+                  teamCenterOffset - 24,
                 );
 
                 // Home team score
                 ctx.font =
                   "bold 64px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(homeTeamScore, quarterWidth * 3, 145);
+                ctx.fillText(
+                  homeTeamScore,
+                  exportWidth - teamCenterOffset,
+                  115,
+                );
 
                 // Game status
                 ctx.fillStyle = "hsl(215, 20.2%, 65.1%)";
                 ctx.font =
                   "bold 14px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(gameStatusText, midWidth, 190, exportWidth - 40);
+                ctx.fillText(gameStatusText, midWidth, 150, exportWidth - 40);
 
                 // Draw the fully-rendered chart below the team info
-                ctx.drawImage(exportChartCanvas, 0, teamInfoHeight);
+                ctx.drawImage(
+                  exportChartCanvas,
+                  0,
+                  teamInfoHeight,
+                  exportWidth,
+                  exportChartHeight,
+                );
 
                 exportChart.destroy();
 
