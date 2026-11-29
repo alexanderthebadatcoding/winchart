@@ -351,6 +351,79 @@
       let currentSport = "football/nfl";
       let currentEventId = null;
 
+      const SPORT_SEASONS = {
+        "football/nfl": { start: [8, 1], end: [2, 15] },
+        fbs: { start: [8, 15], end: [1, 20] },
+        "basketball/wnba": { start: [4, 15], end: [10, 31] },
+        "basketball/nba": { start: [10, 1], end: [6, 30] },
+        "basketball/mens-college-basketball": { start: [11, 1], end: [4, 15] },
+        "basketball/womens-college-basketball": { start: [11, 1], end: [4, 15] },
+      };
+
+      function isSportInSeason(sport, date = new Date()) {
+        const season = SPORT_SEASONS[sport];
+        if (!season) return false;
+
+        const today = date.getMonth() * 100 + date.getDate();
+        const start = (season.start[0] - 1) * 100 + season.start[1];
+        const end = (season.end[0] - 1) * 100 + season.end[1];
+        return start <= end
+          ? today >= start && today <= end
+          : today >= start || today <= end;
+      }
+
+      function getFirstInSeasonSport() {
+        return Object.keys(SPORT_SEASONS).find((sport) =>
+          isSportInSeason(sport),
+        );
+      }
+
+      function renderSportOptions(selectedSport) {
+        const select = document.getElementById("sportSelect");
+        const options = Array.from(select.options);
+        const inSeasonGroup = document.createElement("optgroup");
+        const offSeasonGroup = document.createElement("optgroup");
+        inSeasonGroup.label = "In season";
+        offSeasonGroup.label = "Off season";
+
+        options.forEach((option) => {
+          (isSportInSeason(option.value) ? inSeasonGroup : offSeasonGroup)
+            .appendChild(option);
+        });
+
+        select.replaceChildren(inSeasonGroup, offSeasonGroup);
+        select.value = selectedSport;
+      }
+
+      function scheduleSeasonRefresh() {
+        const now = new Date();
+        const nextMidnight = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() + 1,
+          0,
+          0,
+          1,
+        );
+
+        setTimeout(() => {
+          const previousDay = new Date();
+          previousDay.setDate(previousDay.getDate() - 1);
+          const wasInSeason = isSportInSeason(currentSport, previousDay);
+          renderSportOptions(currentSport);
+
+          if (wasInSeason && !isSportInSeason(currentSport)) {
+            currentSport = getFirstInSeasonSport() || currentSport;
+            document.getElementById("sportSelect").value = currentSport;
+            document
+              .getElementById("sportSelect")
+              .dispatchEvent(new Event("change"));
+          }
+
+          scheduleSeasonRefresh();
+        }, nextMidnight.getTime() - now.getTime());
+      }
+
       async function fetchLiveGames(sport) {
         let url;
         if (sport === "fbs") {
@@ -634,9 +707,10 @@
         }
       }
 
-      function downloadChartAsPng() {
+      async function shareChartAsPng() {
         if (!currentChart) return;
 
+        const shareButton = document.getElementById("downloadChartButton");
         const homeTeamDiv = document.getElementById("homeTeam");
         const awayTeamDiv = document.getElementById("awayTeam");
         const gameStatusText =
@@ -651,9 +725,15 @@
         const awayTeamScore =
           awayTeamDiv.querySelector(".team-score").textContent;
 
-        const teamInfoHeight = 150;
-        const exportWidth = 1200;
-        const exportChartHeight = 450;
+        const exportWidth = 600;
+        const exportHeight = 800;
+        const teamInfoHeight = 220;
+        const exportChartHeight = exportHeight - teamInfoHeight;
+        const filename = `${awayTeamName}-VS-${homeTeamName}-${gameStatusText}`
+          .replace(/[\\/:*?"<>|]+/g, "-")
+          .replace(/\s+/g, "-") + ".png";
+
+        shareButton.disabled = true;
 
         const exportChartCanvas = document.createElement("canvas");
         exportChartCanvas.width = exportWidth;
@@ -670,10 +750,10 @@
             responsive: false,
             maintainAspectRatio: false,
             animation: {
-              onComplete: () => {
+              onComplete: async () => {
                 const tempCanvas = document.createElement("canvas");
                 tempCanvas.width = exportWidth;
-                tempCanvas.height = exportChartHeight + teamInfoHeight;
+                tempCanvas.height = exportHeight;
                 const ctx = tempCanvas.getContext("2d");
 
                 ctx.fillStyle = "hsl(223, 84%, 10%)";
@@ -687,52 +767,89 @@
                 // Away team name
                 ctx.fillStyle = "hsl(210, 40%, 98%)";
                 ctx.font =
-                  "bold 28px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(awayTeamName, quarterWidth, 45);
+                  "bold 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
+                ctx.fillText(
+                  awayTeamName,
+                  quarterWidth,
+                  60,
+                  quarterWidth - 24,
+                );
 
                 // Away team score
                 ctx.font =
-                  "bold 80px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(awayTeamScore, quarterWidth, 120);
+                  "bold 64px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
+                ctx.fillText(awayTeamScore, quarterWidth, 145);
 
                 // VS
                 ctx.fillStyle = "hsl(215, 20.2%, 65.1%)";
                 ctx.font =
                   "bold 18px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText("VS", midWidth, 80);
+                ctx.fillText("VS", midWidth, 100);
 
                 // Home team name
                 ctx.fillStyle = "hsl(210, 40%, 98%)";
                 ctx.font =
-                  "bold 28px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(homeTeamName, quarterWidth * 3, 45);
+                  "bold 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
+                ctx.fillText(
+                  homeTeamName,
+                  quarterWidth * 3,
+                  60,
+                  quarterWidth - 24,
+                );
 
                 // Home team score
                 ctx.font =
-                  "bold 80px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(homeTeamScore, quarterWidth * 3, 120);
+                  "bold 64px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
+                ctx.fillText(homeTeamScore, quarterWidth * 3, 145);
 
                 // Game status
                 ctx.fillStyle = "hsl(215, 20.2%, 65.1%)";
                 ctx.font =
                   "bold 14px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto";
-                ctx.fillText(gameStatusText, midWidth, 135);
+                ctx.fillText(gameStatusText, midWidth, 190, exportWidth - 40);
 
                 // Draw the fully-rendered chart below the team info
                 ctx.drawImage(exportChartCanvas, 0, teamInfoHeight);
 
                 exportChart.destroy();
 
-                tempCanvas.toBlob((blob) => {
+                try {
+                  const blob = await new Promise((resolve) =>
+                    tempCanvas.toBlob(resolve, "image/png"),
+                  );
+                  if (!blob) throw new Error("Could not create the share image");
+
+                  if (navigator.share && typeof File !== "undefined") {
+                    const imageFile = new File([blob], filename, {
+                      type: "image/png",
+                    });
+                    if (navigator.canShare?.({ files: [imageFile] })) {
+                      await navigator.share({
+                        files: [imageFile],
+                        title: `${awayTeamName} vs ${homeTeamName}`,
+                        text: gameStatusText,
+                      });
+                      return;
+                    }
+                  }
+
                   const url = URL.createObjectURL(blob);
                   const link = document.createElement("a");
                   link.href = url;
-                  link.download = `${awayTeamName}-VS-${homeTeamName}-${gameStatusText}.png`;
+                  link.download = filename;
                   document.body.appendChild(link);
                   link.click();
                   document.body.removeChild(link);
-                  URL.revokeObjectURL(url);
-                });
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (error) {
+                  if (error.name !== "AbortError") {
+                    const errorDiv = document.getElementById("error");
+                    errorDiv.textContent = `Unable to share chart: ${error.message}`;
+                    errorDiv.style.display = "block";
+                  }
+                } finally {
+                  shareButton.disabled = false;
+                }
               },
             },
             plugins: {
@@ -779,6 +896,11 @@
         const errorDiv = document.getElementById("error");
 
         try {
+          currentSport = isSportInSeason(currentSport)
+            ? currentSport
+            : getFirstInSeasonSport() || currentSport;
+          renderSportOptions(currentSport);
+
           const games = await fetchLiveGames(currentSport);
           populateGameSelector(games);
 
@@ -818,13 +940,15 @@
             .addEventListener("click", refreshCurrentGame);
           document
             .getElementById("downloadChartButton")
-            .addEventListener("click", downloadChartAsPng);
+            .addEventListener("click", shareChartAsPng);
 
           document
             .getElementById("gameSelect")
             .addEventListener("change", (e) => {
               if (e.target.value) loadGameData(e.target.value);
             });
+
+          scheduleSeasonRefresh();
         } catch (error) {
           loading.style.display = "none";
           errorDiv.textContent = "Failed to load live games: " + error.message;
